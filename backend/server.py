@@ -9,6 +9,8 @@ import requests
 from datetime import datetime, timedelta
 from typing import Optional, List, Dict, Any
 import json
+import asyncio
+from scraper import scrape_all_platforms
 
 app = FastAPI(title="PriceSpy API")
 
@@ -32,38 +34,6 @@ app.add_middleware(
 
 # Security
 security = HTTPBearer()
-
-# Mock data for Central American e-commerce platforms with correct URLs
-ECOMMERCE_PLATFORMS = {
-    "el_salvador": [
-        {"name": "La Curacao Online", "logo": "🏪", "base_url": "https://www.lacuracao.com.sv"},
-        {"name": "Almacenes Simán", "logo": "🏬", "base_url": "https://sv.siman.com"},
-        {"name": "Super Selectos", "logo": "🛒", "base_url": "https://www.superselectos.com"},
-        {"name": "Unicomer", "logo": "🏪", "base_url": "https://www.unicomer.com.sv"},
-        {"name": "Prado", "logo": "🏬", "base_url": "https://www.prado.com.sv"}
-    ],
-    "guatemala": [
-        {"name": "Elektra", "logo": "⚡", "base_url": "https://www.elektra.com.gt"},
-        {"name": "Almacenes Simán", "logo": "🏬", "base_url": "https://gt.siman.com"},
-        {"name": "La Curacao", "logo": "🏪", "base_url": "https://www.lacuracao.com.gt"},
-        {"name": "Walmart Guatemala", "logo": "🛒", "base_url": "https://www.walmart.com.gt"},
-        {"name": "Max", "logo": "🏪", "base_url": "https://www.max.com.gt"}
-    ],
-    "nicaragua": [
-        {"name": "Comtech", "logo": "💻", "base_url": "https://www.comtech.com.ni"},
-        {"name": "Almacenes Simán", "logo": "🏬", "base_url": "https://ni.siman.com"},
-        {"name": "Walmart Nicaragua", "logo": "🛒", "base_url": "https://www.walmart.com.ni"},
-        {"name": "La Curacao", "logo": "🏪", "base_url": "https://www.lacuracao.com.ni"},
-        {"name": "Gollo", "logo": "🏪", "base_url": "https://www.gollo.com.ni"}
-    ],
-    "costa_rica": [
-        {"name": "Auto Mercado", "logo": "🛒", "base_url": "https://www.automercado.biz"},
-        {"name": "Gollo", "logo": "🏪", "base_url": "https://www.gollo.com"},
-        {"name": "Tiendamia", "logo": "🛍️", "base_url": "https://tiendamia.com"},
-        {"name": "Walmart Costa Rica", "logo": "🛒", "base_url": "https://www.walmart.co.cr"},
-        {"name": "Pequeño Mundo", "logo": "🏬", "base_url": "https://www.pequeñomundo.com"}
-    ]
-}
 
 # Pydantic models
 class UserCreate(BaseModel):
@@ -121,38 +91,13 @@ async def get_current_user(request: Request) -> Optional[Dict[str, Any]]:
     
     return user
 
-def generate_mock_prices(product_name: str, platforms: List[Dict]) -> List[ProductPrice]:
-    """Generate mock price data for comparison"""
-    import random
-    
-    base_price = random.randint(50, 500)
-    prices = []
-    
-    for i, platform in enumerate(platforms):
-        # Add some variance to prices
-        price_variance = random.uniform(0.8, 1.3)
-        price = round(base_price * price_variance, 2)
-        
-        # Sometimes mark as out of stock
-        availability = "In Stock" if random.random() > 0.1 else "Out of Stock"
-        
-        # Generate proper product URL using the platform's actual base URL
-        product_slug = product_name.lower().replace(' ', '-').replace('/', '-')
-        product_url = f"{platform['base_url']}/product/{product_slug}"
-        
-        prices.append(ProductPrice(
-            platform=platform["name"],
-            logo=platform["logo"],
-            price=price,
-            currency="USD",
-            product_name=product_name,
-            product_url=product_url,
-            availability=availability,
-            rating=round(random.uniform(3.5, 5.0), 1),
-            reviews_count=random.randint(10, 500)
-        ))
-    
-    return sorted(prices, key=lambda x: x.price if x.availability == "In Stock" else float('inf'))
+# Country mapping for scraper
+COUNTRY_MAPPING = {
+    "El Salvador": "el_salvador",
+    "Guatemala": "guatemala", 
+    "Nicaragua": "nicaragua",
+    "Costa Rica": "costa_rica"
+}
 
 # API Routes
 @app.get("/api/health")
@@ -173,23 +118,50 @@ async def get_supported_countries():
 
 @app.post("/api/search")
 async def search_products(search_request: ProductSearch):
-    """Search for product prices across platforms"""
-    country_code = search_request.country.lower().replace(" ", "_")
+    """Search for product prices across platforms using real scraping"""
+    country_code = COUNTRY_MAPPING.get(search_request.country)
     
-    if country_code not in ECOMMERCE_PLATFORMS:
+    if not country_code:
         raise HTTPException(status_code=400, detail="Country not supported")
     
-    platforms = ECOMMERCE_PLATFORMS[country_code]
-    prices = generate_mock_prices(search_request.product_name, platforms)
-    
-    result = ComparisonResult(
-        product_name=search_request.product_name,
-        country=search_request.country,
-        prices=prices,
-        searched_at=datetime.utcnow()
-    )
-    
-    return result
+    try:
+        # Scrape real data from e-commerce platforms
+        scraped_prices = await scrape_all_platforms(
+            search_request.product_name, 
+            country_code
+        )
+        
+        # Convert scraped data to ProductPrice models
+        prices = []
+        for price_data in scraped_prices:
+            prices.append(ProductPrice(
+                platform=price_data['platform'],
+                logo=price_data['logo'],
+                price=price_data['price'],
+                currency=price_data['currency'],
+                product_name=price_data['product_name'],
+                product_url=price_data['product_url'],
+                availability=price_data['availability'],
+                rating=price_data.get('rating'),
+                reviews_count=price_data.get('reviews_count')
+            ))
+        
+        result = ComparisonResult(
+            product_name=search_request.product_name,
+            country=search_request.country,
+            prices=prices,
+            searched_at=datetime.utcnow()
+        )
+        
+        return result
+        
+    except Exception as e:
+        # Log the error but return a user-friendly message
+        print(f"Scraping error: {e}")
+        raise HTTPException(
+            status_code=500, 
+            detail="Unable to fetch prices at this time. Please try again later."
+        )
 
 @app.post("/api/auth/session")
 async def create_session(request: Request, response: Response):
