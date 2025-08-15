@@ -136,13 +136,17 @@ def generate_mock_prices(product_name: str, platforms: List[Dict]) -> List[Produ
         # Sometimes mark as out of stock
         availability = "In Stock" if random.random() > 0.1 else "Out of Stock"
         
+        # Generate proper product URL using the platform's actual base URL
+        product_slug = product_name.lower().replace(' ', '-').replace('/', '-')
+        product_url = f"{platform['base_url']}/product/{product_slug}"
+        
         prices.append(ProductPrice(
             platform=platform["name"],
             logo=platform["logo"],
             price=price,
             currency="USD",
             product_name=product_name,
-            product_url=f"https://{platform['name'].lower().replace(' ', '')}.com/product/{product_name.replace(' ', '-')}",
+            product_url=product_url,
             availability=availability,
             rating=round(random.uniform(3.5, 5.0), 1),
             reviews_count=random.randint(10, 500)
