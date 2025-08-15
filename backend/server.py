@@ -33,35 +33,35 @@ app.add_middleware(
 # Security
 security = HTTPBearer()
 
-# Mock data for Central American e-commerce platforms
+# Mock data for Central American e-commerce platforms with correct URLs
 ECOMMERCE_PLATFORMS = {
     "el_salvador": [
-        {"name": "La Curacao Online", "logo": "🏪"},
-        {"name": "Almacenes Simán", "logo": "🏬"},
-        {"name": "Super Selectos", "logo": "🛒"},
-        {"name": "Unicomer", "logo": "🏪"},
-        {"name": "Prado", "logo": "🏬"}
+        {"name": "La Curacao Online", "logo": "🏪", "base_url": "https://www.lacuracao.com.sv"},
+        {"name": "Almacenes Simán", "logo": "🏬", "base_url": "https://sv.siman.com"},
+        {"name": "Super Selectos", "logo": "🛒", "base_url": "https://www.superselectos.com"},
+        {"name": "Unicomer", "logo": "🏪", "base_url": "https://www.unicomer.com.sv"},
+        {"name": "Prado", "logo": "🏬", "base_url": "https://www.prado.com.sv"}
     ],
     "guatemala": [
-        {"name": "Elektra", "logo": "⚡"},
-        {"name": "Almacenes Simán", "logo": "🏬"},
-        {"name": "La Curacao", "logo": "🏪"},
-        {"name": "Walmart Guatemala", "logo": "🛒"},
-        {"name": "Max", "logo": "🏪"}
+        {"name": "Elektra", "logo": "⚡", "base_url": "https://www.elektra.com.gt"},
+        {"name": "Almacenes Simán", "logo": "🏬", "base_url": "https://gt.siman.com"},
+        {"name": "La Curacao", "logo": "🏪", "base_url": "https://www.lacuracao.com.gt"},
+        {"name": "Walmart Guatemala", "logo": "🛒", "base_url": "https://www.walmart.com.gt"},
+        {"name": "Max", "logo": "🏪", "base_url": "https://www.max.com.gt"}
     ],
     "nicaragua": [
-        {"name": "Comtech", "logo": "💻"},
-        {"name": "Almacenes Simán", "logo": "🏬"},
-        {"name": "Walmart Nicaragua", "logo": "🛒"},
-        {"name": "La Curacao", "logo": "🏪"},
-        {"name": "Gollo", "logo": "🏪"}
+        {"name": "Comtech", "logo": "💻", "base_url": "https://www.comtech.com.ni"},
+        {"name": "Almacenes Simán", "logo": "🏬", "base_url": "https://ni.siman.com"},
+        {"name": "Walmart Nicaragua", "logo": "🛒", "base_url": "https://www.walmart.com.ni"},
+        {"name": "La Curacao", "logo": "🏪", "base_url": "https://www.lacuracao.com.ni"},
+        {"name": "Gollo", "logo": "🏪", "base_url": "https://www.gollo.com.ni"}
     ],
     "costa_rica": [
-        {"name": "Auto Mercado", "logo": "🛒"},
-        {"name": "Gollo", "logo": "🏪"},
-        {"name": "Tiendamia", "logo": "🛍️"},
-        {"name": "Walmart Costa Rica", "logo": "🛒"},
-        {"name": "Pequeño Mundo", "logo": "🏬"}
+        {"name": "Auto Mercado", "logo": "🛒", "base_url": "https://www.automercado.biz"},
+        {"name": "Gollo", "logo": "🏪", "base_url": "https://www.gollo.com"},
+        {"name": "Tiendamia", "logo": "🛍️", "base_url": "https://tiendamia.com"},
+        {"name": "Walmart Costa Rica", "logo": "🛒", "base_url": "https://www.walmart.co.cr"},
+        {"name": "Pequeño Mundo", "logo": "🏬", "base_url": "https://www.pequeñomundo.com"}
     ]
 }
 
